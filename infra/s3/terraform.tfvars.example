@@ -1,0 +1,6 @@
+aws_region                   = "us-east-1"
+bucket_name                  = "spidersilk-csv-prod"
+object_prefix                = "processed/"
+glacier_transition_days      = 30
+deep_archive_transition_days = 120
+expiration_days              = 365

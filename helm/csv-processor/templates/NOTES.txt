@@ -1,0 +1,20 @@
+csv-processor has been deployed.
+
+1. Service: {{ include "csv-processor.fullname" . }} ({{ .Values.service.type }}) on port {{ .Values.service.port }}
+
+{{- if eq .Values.service.type "NodePort" }}
+2. Get the URL (Minikube):
+   minikube service {{ include "csv-processor.fullname" . }} --url
+{{- else if .Values.ingress.enabled }}
+2. Access via ingress host(s):
+   {{- range .Values.ingress.hosts }}
+   http://{{ .host }}/
+   {{- end }}
+{{- else }}
+2. Port-forward to test locally:
+   kubectl port-forward svc/{{ include "csv-processor.fullname" . }} 8080:{{ .Values.service.port }}
+   open http://localhost:8080
+{{- end }}
+
+3. Autoscaling: {{ if .Values.autoscaling.enabled }}enabled ({{ .Values.autoscaling.minReplicas }}-{{ .Values.autoscaling.maxReplicas }} replicas){{ else }}disabled{{ end }}
+4. S3 bucket: {{ .Values.config.s3Bucket | default "(not configured)" }}

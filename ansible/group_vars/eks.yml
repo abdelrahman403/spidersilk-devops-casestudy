@@ -1,0 +1,24 @@
+env_name: eks
+app_image_tag: latest
+service_type: LoadBalancer
+
+app_config:
+  aws_region: eu-west-1
+  # Replace <ACCOUNT_ID> with your AWS account ID (bucket names are global).
+  s3_bucket: spidersilk-csv-<ACCOUNT_ID>
+  s3_prefix: "processed/"
+  s3_endpoint_url: ""
+  max_preview_rows: "1000"
+  gunicorn_workers: "2"
+
+autoscaling:
+  enabled: true
+  min_replicas: 2
+  max_replicas: 6
+  target_cpu: 70
+
+# AWS credentials and flask secret are NOT stored here. Pass them at runtime:
+#   ansible-playbook site.yml -l eks \
+#     -e aws_access_key_id=$(aws configure get aws_access_key_id) \
+#     -e aws_secret_access_key=$(aws configure get aws_secret_access_key)
+# In production prefer IRSA (no static keys) instead.

@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "csv-processor.fullname" . }}-nginx
+  labels:
+    {{- include "csv-processor.labels" . | nindent 4 }}
+data:
+  default.conf: |
+    upstream flask_app {
+        server 127.0.0.1:{{ .Values.app.port }};
+    }
+
+    server {
+        listen {{ .Values.nginx.port }};
+        server_name _;
+
+        # Serve static assets directly from the shared volume.
+        location /static/ {
+            alias {{ .Values.app.sharedStaticDir }}/;
+            access_log off;
+            expires 1h;
+        }
+
+        # Proxy everything else to the Flask app in the same pod.
+        location / {
+            proxy_pass http://flask_app;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+    }

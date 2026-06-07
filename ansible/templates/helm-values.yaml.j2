@@ -1,0 +1,31 @@
+# Rendered by Ansible from group_vars - DO NOT edit by hand.
+# Environment: {{ env_name }}
+
+app:
+  image:
+    repository: {{ app_image_repository }}
+    tag: "{{ app_image_tag }}"
+
+service:
+  type: {{ service_type }}
+
+config:
+  awsRegion: {{ app_config.aws_region }}
+  s3Bucket: "{{ app_config.s3_bucket }}"
+  s3Prefix: "{{ app_config.s3_prefix }}"
+  s3EndpointUrl: "{{ app_config.s3_endpoint_url }}"
+  maxPreviewRows: "{{ app_config.max_preview_rows }}"
+  gunicornWorkers: "{{ app_config.gunicorn_workers }}"
+{% if aws_access_key_id is defined and aws_access_key_id | length > 0 %}
+
+secret:
+  flaskSecretKey: "{{ flask_secret_key | default('change-me-in-prod') }}"
+  awsAccessKeyId: "{{ aws_access_key_id }}"
+  awsSecretAccessKey: "{{ aws_secret_access_key }}"
+{% endif %}
+
+autoscaling:
+  enabled: {{ autoscaling.enabled | lower }}
+  minReplicas: {{ autoscaling.min_replicas }}
+  maxReplicas: {{ autoscaling.max_replicas }}
+  targetCPUUtilizationPercentage: {{ autoscaling.target_cpu }}

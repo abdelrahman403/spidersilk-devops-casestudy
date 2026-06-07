@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}CSV Processor &middot; Result{% endblock %}
+{% block content %}
+<section class="card">
+    <h2>Processed: {{ filename }}</h2>
+    {% if upload_ok %}
+        <p class="flash flash-success">
+            Uploaded to S3: <code>s3://{{ s3_bucket }}/{{ s3_key }}</code>
+        </p>
+    {% else %}
+        <p class="flash flash-error">
+            S3 upload failed: {{ upload_msg }}
+        </p>
+    {% endif %}
+    <p>{{ row_count }} row(s) parsed (showing content of each line):</p>
+</section>
+
+<section class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Line content</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ row | join(", ") }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<a class="back-link" href="/">&larr; Back to upload</a>
+{% endblock %}

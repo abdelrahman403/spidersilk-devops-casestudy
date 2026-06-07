@@ -1,0 +1,30 @@
+---
+# Renders the application configuration (managed in Ansible) into a Helm values
+# file and deploys/updates the csv-processor release.
+- name: Deploy csv-processor with Ansible-managed configuration
+  # Use -l dev or -l prod to select the environment.
+  hosts: all
+  gather_facts: false
+  vars:
+    rendered_values: "/tmp/csv-processor-{{ env_name }}-values.yaml"
+
+  tasks:
+    - name: Render Helm values from Ansible-managed config
+      ansible.builtin.template:
+        src: templates/helm-values.yaml.j2
+        dest: "{{ rendered_values }}"
+        mode: "0644"
+
+    - name: Show rendered values (for review)
+      ansible.builtin.debug:
+        msg: "Rendered Helm values written to {{ rendered_values }}"
+
+    - name: Deploy / upgrade the csv-processor Helm release
+      kubernetes.core.helm:
+        name: "{{ release_name }}"
+        chart_ref: "{{ chart_path }}"
+        release_namespace: "{{ release_namespace }}"
+        create_namespace: true
+        values_files:
+          - "{{ rendered_values }}"
+        wait: true

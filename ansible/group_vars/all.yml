@@ -1,0 +1,26 @@
+# -----------------------------------------------------------------------------
+# Application configuration (source of truth, managed in Ansible)
+# -----------------------------------------------------------------------------
+release_name: csv-processor
+release_namespace: default
+chart_path: "../helm/csv-processor"
+
+# Container image
+app_image_repository: abdelrahman16/csv-processor
+app_image_tag: latest
+
+# Application runtime config -> rendered into the Helm values / ConfigMap
+app_config:
+  aws_region: us-east-1
+  s3_bucket: spidersilk-csv
+  s3_prefix: "processed/"
+  s3_endpoint_url: ""
+  max_preview_rows: "1000"
+  gunicorn_workers: "2"
+
+# Autoscaling defaults
+autoscaling:
+  enabled: true
+  min_replicas: 2
+  max_replicas: 10
+  target_cpu: 70

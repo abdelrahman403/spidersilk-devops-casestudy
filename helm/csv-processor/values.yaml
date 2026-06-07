@@ -1,0 +1,84 @@
+# Default values for csv-processor.
+# Override per-environment with values-<env>.yaml for re-use across environments.
+
+replicaCount: 2
+
+nameOverride: ""
+fullnameOverride: ""
+
+app:
+  image:
+    repository: abdelrahman16/csv-processor
+    tag: latest
+    pullPolicy: IfNotPresent
+  port: 8080
+  # Where the app copies its static assets and where Nginx reads them from.
+  sharedStaticDir: /shared/static
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+nginx:
+  image:
+    repository: nginx
+    tag: "1.27-alpine"
+    pullPolicy: IfNotPresent
+  port: 80
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+# Shared storage between the app and nginx containers (emptyDir, NOT nfs).
+sharedStorage:
+  medium: ""          # "" = node disk, "Memory" = tmpfs
+  sizeLimit: 256Mi
+
+service:
+  type: ClusterIP
+  port: 80
+
+# Config consumed by the application. These values are typically rendered by
+# Ansible and surfaced here so Helm can build the ConfigMap/Secret.
+config:
+  awsRegion: us-east-1
+  s3Bucket: ""
+  s3Prefix: "processed/"
+  s3EndpointUrl: ""
+  maxPreviewRows: "1000"
+  gunicornWorkers: "2"
+
+secret:
+  # Leave empty to rely on IRSA / instance role for S3 credentials.
+  flaskSecretKey: "change-me-in-prod"
+  awsAccessKeyId: ""
+  awsSecretAccessKey: ""
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+ingress:
+  enabled: false
+  className: ""
+  hosts:
+    - host: csv-processor.local
+      paths:
+        - path: /
+          pathType: Prefix
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+  # For EKS: eks.amazonaws.com/role-arn: arn:aws:iam::<acct>:role/csv-processor-s3

@@ -1,0 +1,43 @@
+# Production overrides
+replicaCount: 3
+
+app:
+  image:
+    repository: abdelrahman16/csv-processor
+    tag: "1.0.0"
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+
+service:
+  type: ClusterIP
+
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 20
+  targetCPUUtilizationPercentage: 65
+
+config:
+  awsRegion: us-east-1
+  s3Bucket: "spidersilk-csv-prod"
+  s3Prefix: "processed/"
+
+# Use IRSA in production instead of static keys.
+serviceAccount:
+  create: true
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/csv-processor-s3
+
+ingress:
+  enabled: true
+  className: alb
+  hosts:
+    - host: csv-processor.example.com
+      paths:
+        - path: /
+          pathType: Prefix

@@ -1,0 +1,17 @@
+env_name: prod
+app_image_tag: "1.0.0"
+service_type: ClusterIP
+
+app_config:
+  aws_region: us-east-1
+  s3_bucket: spidersilk-csv-prod
+  s3_prefix: "processed/"
+  s3_endpoint_url: ""
+  max_preview_rows: "5000"
+  gunicorn_workers: "4"
+
+autoscaling:
+  enabled: true
+  min_replicas: 3
+  max_replicas: 20
+  target_cpu: 65

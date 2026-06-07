@@ -1,0 +1,129 @@
+# =============================================================================
+# kops Instance Groups
+# -----------------------------------------------------------------------------
+# Demonstrates:
+#   * Multiple instance groups (masters x3, on-demand nodes, spot nodes)
+#   * A mixed instances policy (multiple instance types per group)
+#   * Mixed lifecycle: one on-demand group and one spot group
+#   * cluster-autoscaler enabled on ALL node groups via min/max + autoscaler tags
+#
+# The cluster-autoscaler addon (enabled in cluster.yaml) discovers these groups
+# through the kubernetes.io/cluster/<name> and k8s.io/cluster-autoscaler tags
+# that kops applies automatically when an IG has minSize != maxSize.
+# =============================================================================
+
+# --- Control plane: 3 masters across AZs (on-demand for stability) ---
+---
+apiVersion: kops.k8s.io/v1alpha2
+kind: InstanceGroup
+metadata:
+  name: master-us-east-1a
+  labels:
+    kops.k8s.io/cluster: spidersilk.k8s.local
+spec:
+  role: Master
+  machineType: t3.medium
+  minSize: 1
+  maxSize: 1
+  subnets:
+    - us-east-1a
+---
+apiVersion: kops.k8s.io/v1alpha2
+kind: InstanceGroup
+metadata:
+  name: master-us-east-1b
+  labels:
+    kops.k8s.io/cluster: spidersilk.k8s.local
+spec:
+  role: Master
+  machineType: t3.medium
+  minSize: 1
+  maxSize: 1
+  subnets:
+    - us-east-1b
+---
+apiVersion: kops.k8s.io/v1alpha2
+kind: InstanceGroup
+metadata:
+  name: master-us-east-1c
+  labels:
+    kops.k8s.io/cluster: spidersilk.k8s.local
+spec:
+  role: Master
+  machineType: t3.medium
+  minSize: 1
+  maxSize: 1
+  subnets:
+    - us-east-1c
+
+# --- On-demand worker group (baseline capacity, mixed instance types) ---
+---
+apiVersion: kops.k8s.io/v1alpha2
+kind: InstanceGroup
+metadata:
+  name: nodes-ondemand
+  labels:
+    kops.k8s.io/cluster: spidersilk.k8s.local
+spec:
+  role: Node
+  machineType: t3.large
+  minSize: 2
+  maxSize: 6
+  subnets:
+    - us-east-1a
+    - us-east-1b
+    - us-east-1c
+  nodeLabels:
+    lifecycle: OnDemand
+    node-role.kubernetes.io/worker: ""
+  # Mixed instances policy: 100% on-demand, multiple types for capacity.
+  mixedInstancesPolicy:
+    instances:
+      - t3.large
+      - t3a.large
+      - m5.large
+    onDemandBase: 2
+    onDemandAboveBase: 100
+    spotAllocationStrategy: lowest-price
+  cloudLabels:
+    k8s.io/cluster-autoscaler/enabled: "true"
+    k8s.io/cluster-autoscaler/spidersilk.k8s.local: "owned"
+
+# --- Spot worker group (cost-optimized burst capacity, mixed types) ---
+---
+apiVersion: kops.k8s.io/v1alpha2
+kind: InstanceGroup
+metadata:
+  name: nodes-spot
+  labels:
+    kops.k8s.io/cluster: spidersilk.k8s.local
+spec:
+  role: Node
+  machineType: t3.large
+  minSize: 1
+  maxSize: 10
+  subnets:
+    - us-east-1a
+    - us-east-1b
+    - us-east-1c
+  nodeLabels:
+    lifecycle: Spot
+    node-role.kubernetes.io/worker: ""
+  # Taint optional workloads onto spot; tolerated by burst/batch pods.
+  taints:
+    - spot=true:PreferNoSchedule
+  # Mixed instances policy: 100% spot across several types/AZs to reduce
+  # interruption risk (capacity-optimized allocation).
+  mixedInstancesPolicy:
+    instances:
+      - t3.large
+      - t3a.large
+      - m5.large
+      - m5a.large
+      - m4.large
+    onDemandBase: 0
+    onDemandAboveBase: 0
+    spotAllocationStrategy: capacity-optimized
+  cloudLabels:
+    k8s.io/cluster-autoscaler/enabled: "true"
+    k8s.io/cluster-autoscaler/spidersilk.k8s.local: "owned"

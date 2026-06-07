@@ -1,0 +1,17 @@
+env_name: dev
+app_image_tag: dev
+service_type: NodePort
+
+app_config:
+  aws_region: us-east-1
+  s3_bucket: spidersilk-csv-dev
+  s3_prefix: "processed/"
+  s3_endpoint_url: ""
+  max_preview_rows: "1000"
+  gunicorn_workers: "2"
+
+autoscaling:
+  enabled: true
+  min_replicas: 1
+  max_replicas: 3
+  target_cpu: 70

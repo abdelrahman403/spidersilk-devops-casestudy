@@ -1,0 +1,78 @@
+# =============================================================================
+# kops Cluster specification
+# -----------------------------------------------------------------------------
+# Apply with:
+#   kops create -f cluster.yaml
+#   kops create -f instancegroups.yaml
+#   kops update cluster --name ${CLUSTER_NAME} --yes
+#
+# Environment variables expected before rendering (see kops/README.md):
+#   CLUSTER_NAME   e.g. spidersilk.k8s.local  (gossip) or a Route53 domain
+#   KOPS_STATE_STORE  e.g. s3://spidersilk-kops-state
+# =============================================================================
+apiVersion: kops.k8s.io/v1alpha2
+kind: Cluster
+metadata:
+  name: spidersilk.k8s.local
+spec:
+  channel: stable
+  cloudProvider: aws
+  configBase: s3://spidersilk-kops-state/spidersilk.k8s.local
+  kubernetesVersion: 1.29.6
+
+  networking:
+    cilium: {}
+
+  iam:
+    allowContainerRegistry: true
+    legacy: false
+
+  # Required so the cluster-autoscaler can discover ASGs by tag and so
+  # nodes get the correct IAM permissions.
+  cloudLabels:
+    Project: spidersilk-casestudy
+    ManagedBy: kops
+
+  # Enable the managed cluster-autoscaler addon. kops wires up the IAM
+  # permissions and the correct ASG discovery tags automatically.
+  clusterAutoscaler:
+    enabled: true
+    expander: least-waste
+    balanceSimilarNodeGroups: true
+    scaleDownUtilizationThreshold: "0.5"
+    skipNodesWithLocalStorage: false
+    skipNodesWithSystemPods: true
+    awsUseStaticInstanceList: false
+
+  etcdClusters:
+    - name: main
+      etcdMembers:
+        - name: a
+          instanceGroup: master-us-east-1a
+        - name: b
+          instanceGroup: master-us-east-1b
+        - name: c
+          instanceGroup: master-us-east-1c
+    - name: events
+      etcdMembers:
+        - name: a
+          instanceGroup: master-us-east-1a
+        - name: b
+          instanceGroup: master-us-east-1b
+        - name: c
+          instanceGroup: master-us-east-1c
+
+  subnets:
+    - name: us-east-1a
+      type: Public
+      zone: us-east-1a
+    - name: us-east-1b
+      type: Public
+      zone: us-east-1b
+    - name: us-east-1c
+      type: Public
+      zone: us-east-1c
+
+  topology:
+    masters: public
+    nodes: public

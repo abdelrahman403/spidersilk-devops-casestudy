@@ -1,0 +1,29 @@
+# Dev / Minikube overrides
+replicaCount: 1
+
+app:
+  image:
+    repository: abdelrahman16/csv-processor
+    tag: dev
+
+service:
+  type: NodePort
+
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 3
+
+config:
+  awsRegion: us-east-1
+  s3Bucket: "spidersilk-csv-dev"
+  s3Prefix: "processed/"
+
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: csv-processor.local
+      paths:
+        - path: /
+          pathType: Prefix

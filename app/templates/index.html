@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}CSV Processor &middot; Home{% endblock %}
+{% block content %}
+<section class="card">
+    <h2>Upload a CSV file</h2>
+    <form action="/upload" method="post" enctype="multipart/form-data" class="upload-form">
+        <input type="file" name="file" accept=".csv" required>
+        <button type="submit">Upload &amp; Process</button>
+    </form>
+</section>
+
+<section class="card">
+    <h2>Previously processed files</h2>
+    {% if processed %}
+    <table>
+        <thead>
+            <tr>
+                <th>File</th>
+                <th>Size (bytes)</th>
+                <th>Storage class</th>
+                <th>Processed at (UTC)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in processed %}
+            <tr>
+                <td>{{ item.name }}</td>
+                <td>{{ item.size }}</td>
+                <td>{{ item.storage_class }}</td>
+                <td>{{ item.last_modified }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No files processed yet (or S3 not configured).</p>
+    {% endif %}
+</section>
+{% endblock %}
